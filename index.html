@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>مینی‌اپ هشدار قیمت</title>
+<style>
+:root{
+  --bg:#0a0e13; --panel:#111823; --panel2:#161f2d; --line:#223047;
+  --text:#eef3f8; --muted:#8fa1b5; --accent:#f0b90b; --accent-text:#171106;
+  --green:#16c784; --red:#ea3943; --radius:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:Tahoma,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 28px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+.bell{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:var(--accent);
+  display:grid;place-items:center;color:var(--accent-text)}
+.bell svg{width:24px;height:24px}
+.top h1{font-size:21px;font-weight:900;margin:0;line-height:1.3}
+.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.live{margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.live-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+  color:var(--green);border:1px solid color-mix(in srgb,var(--green) 45%,transparent);
+  padding:4px 10px;border-radius:999px;white-space:nowrap}
+.live-badge i{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+.live-badge.off{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.live-badge.off i{background:var(--red);animation:none}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live-badge i{animation:none}html{scroll-behavior:auto}}
+.updated{font-size:11px;color:var(--muted);white-space:nowrap}
+
+/* ---------- tabs ---------- */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;padding:5px;margin-bottom:16px}
+.tabs button{min-height:50px;border:0;border-radius:12px;background:transparent;color:var(--muted);
+  font-weight:900;font-size:16px;padding:8px 6px}
+.tabs button.on{background:var(--accent);color:var(--accent-text)}
+
+/* ---------- collective alert ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.collective-card{max-width:680px;margin:0 auto}
+.collective-head{display:flex;align-items:center;gap:13px}
+.collective-head .bell{border-radius:50%}
+.collective-head h2{margin:0;font-size:21px;font-weight:900}
+.collective-head p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.9}
+.choice-grid{display:grid;gap:8px}
+.choice-grid.time{grid-template-columns:repeat(4,1fr)}
+.choice-grid.pctgrid{grid-template-columns:repeat(3,1fr)}
+.choice{min-height:52px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);font-weight:900;font-size:15px;padding:8px 4px}
+.choice.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.custom-pct{position:relative;margin-top:9px}
+#customPct{width:100%;min-height:52px;border-radius:13px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);padding:11px 16px;padding-inline-end:48px;
+  font-size:17px;font-weight:800;outline:none;font-variant-numeric:tabular-nums}
+#customPct:focus{border-color:var(--accent)}
+#customPct.err{border-color:var(--red)}
+#customPct::placeholder{color:var(--muted);font-size:14px;font-weight:500}
+.pct-sign{position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-weight:900;font-size:16px}
+#collectiveView .panel-note{display:block}
+@media(max-width:560px){
+  .card{padding:16px 14px}
+  .choice-grid.time{grid-template-columns:repeat(2,1fr)}
+  .choice{min-height:50px;font-size:14.5px}
+  .tabs button{font-size:15px;min-height:48px}
+}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media(min-width:900px){
+  .layout{grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr)}
+  .panel{position:sticky;top:14px}
+}
+
+/* ---------- search / filters ---------- */
+.controls{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0 10px}
+.searchbox{position:relative}
+.searchbox svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;color:var(--muted);pointer-events:none}
+#search{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);padding:12px 46px 12px 14px;font-size:16px;outline:none}
+#search:focus{border-color:var(--accent)}
+#search::placeholder{color:var(--muted)}
+.clear-btn{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);
+  width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);
+  font-size:18px;display:none}
+.clear-btn.show{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:7px 12px;
+  border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font-weight:700;font-size:13px}
+.chip:active,.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.chip.fav.on{background:var(--panel2);color:var(--accent);border-color:var(--accent)}
+.sortwrap{margin-inline-start:auto;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+#sort{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);padding:6px 10px;font-size:13px;font-weight:700}
+.count{color:var(--muted);font-size:12px;margin-top:9px}
+
+/* ---------- coin list ---------- */
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:transparent;
+  border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);
+  color:var(--text);padding:11px 13px;min-height:64px}
+.row:last-child{border-bottom:0}
+.row:active{background:var(--panel2)}
+.row.sel{background:color-mix(in srgb,var(--accent) 10%,var(--panel));
+  box-shadow:inset 3px 0 0 var(--accent)}
+.rank{width:30px;flex:0 0 30px;text-align:center;color:var(--muted);font-size:12px;font-weight:700}
+.avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;
+  font-weight:900;font-size:12px;color:#0b0f14}
+.coin-logo{width:36px;height:36px;flex:0 0 36px;border-radius:50%;object-fit:contain;background:#f4f6f8}
+.chip-logo{width:20px;height:20px;flex:0 0 20px;border-radius:50%;object-fit:contain;background:#f4f6f8}
+.chip-avatar{width:20px;height:20px;flex-basis:20px;font-size:8px}
+.panel-logo{width:50px;height:50px;flex:0 0 50px;border-radius:50%;object-fit:contain;background:#f4f6f8}
+.panel-avatar{width:50px;height:50px;flex-basis:50px;font-size:16px}
+.more-btn{width:100%;min-height:54px;border:0;background:var(--panel2);color:var(--accent);
+  font-weight:900;font-size:15px}
+.more-btn:active{filter:brightness(1.15)}
+.sym{font-weight:900;font-size:16px;line-height:1.25}
+.pair{color:var(--muted);font-size:11px}
+.pricebox{margin-inline-start:auto;text-align:end}
+.price{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.chg{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+.star{flex:0 0 40px;width:40px;height:44px;border:0;background:transparent;color:var(--muted);
+  font-size:19px;line-height:1;border-radius:10px}
+.star.on{color:var(--accent)}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.empty b{color:var(--text);display:block;font-size:16px;margin-bottom:6px}
+.notice{display:none;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--red) 50%,transparent);
+  background:color-mix(in srgb,var(--red) 9%,var(--panel));border-radius:14px;padding:12px 14px;
+  font-size:13px;line-height:1.9}
+.notice.show{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.notice button{min-height:38px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-weight:700;flex:0 0 auto}
+
+/* ---------- alert panel ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.panel-head{display:flex;align-items:center;gap:12px}
+.panel-head .avatar{width:50px;height:50px;flex-basis:50px;font-size:16px}
+.panel-head h2{margin:0;font-size:20px;font-weight:900}
+.panel-head .pair{font-size:12px}
+.panel-price{margin-inline-start:auto;text-align:end}
+.panel-price .lbl{font-size:11px;color:var(--muted)}
+.panel-price .val{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.close-x{display:none;width:40px;height:40px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-size:17px;flex:0 0 40px}
+.field{margin-top:18px}
+.field>label{display:block;font-weight:800;font-size:14px;margin-bottom:8px}
+.field .hint{color:var(--muted);font-size:12px;font-weight:400}
+.targetbox{position:relative}
+#target{width:100%;min-height:58px;border-radius:14px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);padding:12px 16px;padding-inline-end:64px;
+  font-size:21px;font-weight:900;outline:none;font-variant-numeric:tabular-nums}
+#target:focus{border-color:var(--accent)}
+#target.err{border-color:var(--red)}
+.usd{position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-weight:800;font-size:13px}
+.pct-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:10px}
+.pct{min-height:42px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);font-weight:800;font-size:13px;padding:6px 2px}
+.pct.pos{color:var(--green)} .pct.neg{color:var(--red)}
+.pct:active{border-color:var(--accent)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:var(--bg);
+  border:1px solid var(--line);border-radius:14px;padding:5px}
+.seg button{min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--muted);
+  font-weight:800;font-size:13.5px;padding:6px 4px;line-height:1.5}
+.seg button.on{background:var(--accent);color:var(--accent-text)}
+.summary{margin-top:16px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));
+  border:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);
+  border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:2}
+.summary b{color:var(--accent)}
+.error{display:none;margin-top:12px;color:var(--red);font-size:13.5px;font-weight:700;line-height:1.9}
+.error.show{display:block}
+.confirm{display:grid;place-items:center;width:100%;min-height:58px;margin-top:16px;border:0;border-radius:15px;
+  background:var(--accent);color:var(--accent-text);font-size:18px;font-weight:900;text-decoration:none}
+.confirm:active{filter:brightness(.94)}
+.confirm[aria-disabled="true"]{opacity:.55}
+.fallback{display:none;margin-top:14px;border:1px solid var(--line);background:var(--panel2);
+  border-radius:14px;padding:14px;font-size:14px;line-height:2}
+.fallback.show{display:block}
+.command-row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.command-row code{flex:1;min-width:0;direction:ltr;text-align:left;background:var(--bg);
+  border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+  font:700 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.copy-btn{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font-weight:900}
+.panel-note{color:var(--muted);font-size:12px;line-height:1.9;margin:14px 2px 0;text-align:center}
+
+/* mobile: panel becomes bottom sheet */
+.scrim{display:none}
+@media(max-width:899px){
+  .panel{position:fixed;inset-inline:0;bottom:0;z-index:50;border-radius:22px 22px 0 0;
+    max-height:92dvh;overflow-y:auto;transform:translateY(105%);transition:transform .28s ease;
+    padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .panel.open{transform:none}
+  .close-x{display:block}
+  .scrim{display:block;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);
+    opacity:0;pointer-events:none;transition:opacity .28s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .pct-chips{grid-template-columns:repeat(6,1fr);gap:5px}
+  .pct{min-height:38px;font-size:11.5px}
+  .panel{padding:14px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .field{margin-top:12px}
+  #target{min-height:50px;font-size:19px}
+  .seg button{min-height:42px}
+  .summary{margin-top:12px;padding:10px 13px;font-size:13.5px;line-height:1.85}
+  .confirm{min-height:52px;margin-top:12px}
+  .panel-note{display:none}
+  .rank{display:none}
+  .top h1{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){.panel,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="bell" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    </div>
+    <div>
+      <h1>هشدار قیمت</h1>
+      <p>کوین را انتخاب کن، قیمت هدف را بگذار؛ وقتی رسید خبرت می‌کنیم.</p>
+    </div>
+    <div class="live">
+      <span class="live-badge" id="liveBadge"><i></i><span id="liveText">در حال دریافت قیمت…</span></span>
+      <span class="updated" id="updated"></span>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="alert">
+    <span>قیمت‌های زنده دریافت نشد. انتخاب کوین و ساخت هشدار همچنان ممکن است؛ اتصال اینترنت را بررسی کن.</span>
+    <button type="button" id="retryBtn">تلاش دوباره</button>
+  </div>
+
+  <nav class="tabs" aria-label="نوع هشدار">
+    <button type="button" id="tabPrice" class="on" aria-pressed="true">هشدار قیمت</button>
+    <button type="button" id="tabCollective" aria-pressed="false">هشدار جمعی</button>
+  </nav>
+
+  <div id="priceView">
+  <div class="layout">
+    <section aria-label="انتخاب کوین">
+      <div class="controls">
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search" type="search" inputmode="search" autocomplete="off"
+                 placeholder="جستجوی کوین… مثلاً BTC یا SOL" aria-label="جستجوی کوین">
+          <button class="clear-btn" id="clearBtn" type="button" aria-label="پاک کردن جستجو">✕</button>
+        </div>
+        <div class="chips" id="quickChips" aria-label="کوین‌های پرکاربرد"></div>
+        <div class="chips">
+          <button type="button" class="chip fav" id="favChip" aria-pressed="false">★ علاقه‌مندی‌ها</button>
+          <button type="button" class="chip" id="gainersChip" aria-pressed="false">رشدکرده‌ها</button>
+          <button type="button" class="chip" id="losersChip" aria-pressed="false">افت‌کرده‌ها</button>
+          <label class="sortwrap">مرتب‌سازی
+            <select id="sort" aria-label="مرتب‌سازی کوین‌ها">
+              <option value="rank">رتبه</option>
+              <option value="gainers">بیشترین رشد ۲۴ساعته</option>
+              <option value="losers">بیشترین افت ۲۴ساعته</option>
+            </select>
+          </label>
+        </div>
+        <div class="count" id="count"></div>
+      </div>
+      <div class="list" id="list" role="listbox" aria-label="فهرست کوین‌ها"></div>
+    </section>
+
+    <aside class="panel" id="panel" aria-label="ساخت هشدار">
+      <div class="panel-head">
+        <img class="panel-logo" id="pLogo" data-logo-sym="BTC" data-logo-step="0" src="https://bin.bnbstatic.com/static/assets/logos/BTC.png" alt="">
+        <div>
+          <h2 class="ltr" id="pSymbol">BTC</h2>
+          <div class="pair ltr" id="pPair">BTC / USDT</div>
+        </div>
+        <div class="panel-price">
+          <div class="lbl">قیمت فعلی</div>
+          <div class="val ltr" id="pPrice">—</div>
+          <div class="chg ltr" id="pChg"></div>
+        </div>
+        <button type="button" class="close-x" id="closePanel" aria-label="بستن">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="target">قیمت هدف <span class="hint">(می‌توانی بنویسی 100k یا 1.5m)</span></label>
+        <div class="targetbox">
+          <input id="target" type="text" inputmode="decimal" autocomplete="off"
+                 placeholder="مثلاً 100000" aria-label="قیمت هدف به دلار">
+          <span class="usd">USD</span>
+        </div>
+        <div class="pct-chips" id="pctChips" aria-label="تعیین سریع بر اساس درصد"></div>
+      </div>
+
+      <div class="field">
+        <label>جهت هشدار</label>
+        <div class="seg" id="dirSeg" role="group" aria-label="جهت هشدار">
+          <button type="button" data-dir="auto" class="on">خودکار</button>
+          <button type="button" data-dir="above">بالای قیمت ↑</button>
+          <button type="button" data-dir="below">پایین قیمت ↓</button>
+        </div>
+      </div>
+
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <div class="error" id="error" role="alert"></div>
+      <div class="fallback" id="fallback" aria-live="polite">
+        <b>قدم آخر:</b> دکمهٔ زیر چت ربات را با دستور آماده باز می‌کند؛ فقط دکمهٔ ارسال تلگرام را بزن تا هشدار ثبت شود. اگر دستور نوشته نشد، آن را کپی و در چت ربات پیست کن.
+        <div class="command-row">
+          <code id="alertCommand" dir="ltr"></code>
+          <button type="button" class="copy-btn" id="copyAlertCommand">کپی دستور</button>
+        </div>
+      </div>
+      <a class="confirm" id="confirmBtn" href="https://t.me/HesarakiAlarm_bot" target="_blank" rel="noopener" aria-disabled="true">ساخت هشدار در ربات</a>
+      <p class="panel-note">هشدار در ربات تلگرام ساخته می‌شود و همان‌جا به تو خبر می‌رسد.</p>
+    </aside>
+  </div>
+  </div>
+
+  <section id="collectiveView" hidden aria-label="ساخت هشدار جمعی">
+    <div class="card collective-card">
+      <div class="collective-head">
+        <div class="bell" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>
+        </div>
+        <div>
+          <h2>هشدار جمعی</h2>
+          <p>همهٔ کوین‌های Binance (۵۴۱ کوین) زیر نظر گرفته می‌شود؛ هر کدام در بازهٔ انتخابی به اندازهٔ درصد انتخابی حرکت کند، خبرت می‌کنیم.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>بازهٔ زمانی</label>
+        <div class="choice-grid time" id="windowChoices" role="group" aria-label="بازهٔ زمانی">
+          <button type="button" class="choice" data-window="15">۱۵ دقیقه</button>
+          <button type="button" class="choice on" data-window="60">۱ ساعت</button>
+          <button type="button" class="choice" data-window="240">۴ ساعت</button>
+          <button type="button" class="choice" data-window="1440">۲۴ ساعت</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>حداقل حرکت قیمت</label>
+        <div class="choice-grid pctgrid" id="pctChoices" role="group" aria-label="درصد حرکت">
+          <button type="button" class="choice" data-pct="3">۳٪</button>
+          <button type="button" class="choice on" data-pct="5">۵٪</button>
+          <button type="button" class="choice" data-pct="10">۱۰٪</button>
+        </div>
+        <div class="custom-pct">
+          <input id="customPct" type="text" inputmode="decimal" autocomplete="off"
+                 placeholder="یا درصد دلخواه بنویس؛ مثلاً ۷٫۵" aria-label="درصد دلخواه">
+          <span class="pct-sign">٪</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>جهت حرکت</label>
+        <div class="seg" id="collectiveDir" role="group" aria-label="جهت حرکت">
+          <button type="button" data-cdir="both" class="on">هر دو</button>
+          <button type="button" data-cdir="up">فقط افزایش ↑</button>
+          <button type="button" data-cdir="down">فقط کاهش ↓</button>
+        </div>
+      </div>
+
+      <div class="summary" id="collectiveSummary" aria-live="polite"></div>
+      <div class="error" id="collectiveError" role="alert"></div>
+      <div class="fallback" id="collectiveFallback" aria-live="polite">
+        <b>قدم آخر:</b> دکمهٔ زیر چت ربات را با دستور آماده باز می‌کند؛ فقط دکمهٔ ارسال تلگرام را بزن تا هشدار جمعی ثبت شود. اگر دستور نوشته نشد، آن را کپی و در چت ربات پیست کن.
+        <div class="command-row">
+          <code id="collectiveCommand" dir="ltr"></code>
+          <button type="button" class="copy-btn" id="copyCollectiveCommand">کپی دستور</button>
+        </div>
+      </div>
+      <a class="confirm" id="collectiveConfirm" href="https://t.me/HesarakiAlarm_bot" target="_blank" rel="noopener">ساخت هشدار جمعی در ربات</a>
+      <p class="panel-note">هشدار جمعی فعال می‌ماند تا خودت از بخش «هشدارهای من» در ربات حذفش کنی؛ برای جلوگیری از پیام تکراری، هر کوین در هر بازه فقط یک بار خبر می‌دهد.</p>
+    </div>
+  </section>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<script>
+(function(){
+"use strict";
+var SYMBOLS = ("BTC,ETH,USDC,BNB,XRP,SOL,TRX,HYPE,ZEC,USDS,DOGE,LINK,USDE,ADA,XLM,BCH,LTC,RLUSD,XAUT,NEAR,UNI,AVAX,SUI,GRAM,TAO,HBAR,USD1,SHIB,U,ENA,QNT,PEPE,PAXG,AAVE,BFUSD,JST,MORPHO,PUMP,SKY,ASTER,WLD,ALGO,DOT,ICP,ETC,ARB,ONDO,JUP,NIGHT,POL,RENDER,币安人生,CAKE,ATOM,INJ,NEXO,TUSD,STRK,ZRO,DASH,FIL,VET,RAY,ETHFI,STX,AERO,PYTH,APT,TRUMP,FDUSD,SUN,TIA,MON,CRV,FRAX,VIRTUAL,XTZ,SEI,SENT,LUNC,PENGU,KITE,FET,GNO,LDO,WLFI,KAIA,BONK,PENDLE,NVDAB,CFX,RUNE,GRT,FF,FLOKI,OP,DCR,AR,JASMY,CRCLB,XPL,ENS,SPCXB,IOTA,S,WIF,PREDICT,THETA,TWT,KMNO,BAT,COMP,NEO,AXS,A,JTO,XEC,MET,MANA,CVX,SAND,AWE,SFP,SYRUP,EGLD,GOOGLB,2Z,EIGEN,ZAMA,GMX,GLM,PROM,1INCH,GENIUS,ZK,CHZ,SUPER,SNX,WIN,ORCA,PLUME,COW,IMX,CKB,ZEN,RSR,NMR,QTUM,GAS,ESP,ONE,INIT,SPK,ZRX,YFI,SNDKB,WAL,RED,HOT,APE,BANANAS31,MINA,ORDI,DYDX,ALLO,GALA,FORM,TFUEL,W,GPS,ARKM,LPT,DGB,VTHO,MEGA,AMP,MARSCOIN,KSM,T,LINEA,CHIP,XVS,OPG,MUB,SUSHI,LISTA,XUSD,NBISB,DODO,BARD,牛来,SOXLB,HOME,TRB,0G,RIF,DUSK,ASTR,AXL,ID,POLYX,TURBO,IO,ALT,CATI,CELO,ENJ,SXT,ONT,INTCB,KAVA,DEXE,EDU,MMT,NOT,ANTB,XNO,BOME,HOLO,XAI,ROSE,OPEN,AI,BABY,KAITO,BNCB,BIO,MAGIC,SOMI,ANKR,REQ,BERA,MUBARAK,SPYB,SSV,BAND,POWR,RLC,IOTX,ARK,API3,ONG,SC,XVG,MSTRB,MEME,PHA,STEEM,NXPC,MOVE,RPL,SIGN,RE,LSK,CFG,MASK,REZ,SOLV,PEOPLE,AVNT,EDEN,FLOW,SAHARA,EURI,ZIL,ME,USUAL,PROVE,UMA,NIL,LUNA,IOST,VANA,ZBT,GIGGLE,BNT,G,TREE,DIA,SYN,WOO,MTL,AT,PUNDIX,USTC,KNC,COTI,TQQQB,FLUX,NEIRO,EUL,TSLAB,YB,BREV,CTSI,HIVE,ILV,YGG,OSMO,AUCTION,IQ,MANTA,SKL,WAXP,AEVO,METIS,GMT,PORTAL,KERNEL,SAPIEN,SLP,CETUS,SKHYB,BIGTIME,STRAX,QKC,CELR,BMT,AVA,OGN,LA,ARPA,AUDIO,WCT,LQTY,DOGS,BMNRB,COINB,CHR,ANIME,AIGENSYN,ZKC,DYM,FOGO,PIXEL,GUN,TOWNS,ERA,BEAMX,EUR,RWUSD,HMSTR,SHELL,WBTC,ROBO,HYPER,QQQB,BANK,LAZIO,WBETH,TNSR,BEL,RONIN,SOXSB,SAGA,BAR,AGLD,AAPLB,MIRA,F,PSG,STO,TUT,RAD,ACE,JOE,ZKP,AIXBT,RESOLV,BB,ALICE,RVN,BROCCOLI714,ENSO,LUMIA,KAT,BLUR,BTTC,MITO,C,HUMA,CYBER,CITY,KGST,ACH,LAYER,PORTO,PARTI,TLM,OPN,KORUB,BNSOL,SNXXB,ATM,TST,MANTRA,ADX,GTC,SOPH,HEMI,MAV,FIDA,1000CHEEMS,HAEDAL,JUV,QI,MUUB,ACT,OG,THE,COOKIE,ACM,ALPINE,SPELL,C98,RARE,MBL,NEWT,NOM,BABAB,1MBABYDOGE,CGPT,CRWVB,SCR,BANANA,TKO,EWYB,SANTOS,USARB,MSFTB,IRENB,1000CAT,HOODB,BYDB,BICO,TSMB,1000SATS,FTT,CVC,SKDDB,SQQQB,DOLO,CTK,AVGOB,AMDB,DJTB,NFLXB,COHRB,ASR,EWJB,INTWB,ALABB,DRAMB,TURTLE,MINIMAXB,MRVLB,AAOIB,KUAISHOUB,QNTB,CBRSB,KSTRB,UVXYB,AXTIB,GPROB,POPMARTB,TTWOB,CRDOB,ZHIPUB,SOXXB,ZHONGJIB,ORCLB,LITEB,BEB,MRNAB,METAB,RKLBB,MVLLB,AMZNB,TENCENTB,CYPHB,ASTSB,AMATB,CRWDB,IBITB,NVDLB,FWDIB,BRKBB,SECZB,SMHB,XIAOMIB,GMEB,ARTYB,IGVB,BBB,GLWB,USDEB,EWZB,IBMB,GIGADEVB,TMFB,ASMLB,BSPB,PENGB,HPEB,JPMB,PLTRB,SHAZB,GEVB,PYPLB,NUB,STXB,AMCB,LLYB,BOTB,MDBB,ZMB,ADBEB,CRMB,IWMB,AGPUB,VSTB,HIMSB,DELLB,WENB,EWZSB,GSB,MEITUANB,FRHCB,NOKB,ARMB,SKUUB,COSTB,MELIB,APPB,SMCIB,QCOMB,EWTB,PDDB,WDCB,RDDTB,FLNCB").split(",");
+var QUICK = ["BTC","ETH","SOL","XRP","DOGE","BNB"];
+var PALETTE = ["#f0b90b","#627eea","#16c784","#e84142","#9945ff","#00a8cc","#ff7a59","#4cc2ff","#f5a623","#7ed957","#ff5c8a","#b8c7ff"];
+
+var coins = SYMBOLS.map(function(s,i){ return {symbol:s, rank:i+1, price:null, change:null}; });
+var bySymbol = {}; coins.forEach(function(c){ bySymbol[c.symbol]=c; });
+var selected = bySymbol["BTC"];
+var direction = "auto";
+var favorites = {}; // علاقه‌مندی‌ها فقط در حافظهٔ همین جلسه نگه داشته می‌شوند
+var filterMode = "all"; // all | fav | gainers | losers
+var lastUpdate = null;
+var PAGE_SIZE = 90; // رندر تدریجی فهرست برای اسکرول روان در موبایل
+var renderLimit = PAGE_SIZE;
+
+var $ = function(id){ return document.getElementById(id); };
+var listEl=$("list"), searchEl=$("search"), sortEl=$("sort"), countEl=$("count");
+
+/* ---------- Telegram (native bridge, no external script) ---------- */
+var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+
+function tgPostEventDirect(eventType, eventData){
+  try{
+    if(window.TelegramWebviewProxy && typeof window.TelegramWebviewProxy.postEvent === "function"){
+      window.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(eventData || {}));
+      return true;
+    }
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.TelegramWebviewProxy){
+      window.webkit.messageHandlers.TelegramWebviewProxy.postMessage(
+        JSON.stringify({eventType:eventType, eventData:eventData || {}}));
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function tgPostEvent(eventType, eventData){
+  if(tgPostEventDirect(eventType, eventData)) return true;
+  try{
+    if(window.parent && window.parent !== window){
+      window.parent.postMessage(
+        JSON.stringify({eventType:eventType, eventData:eventData || {}}),
+        "https://web.telegram.org");
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* روش ساده و رایگان ثبت هشدار: دستور آمادهٔ ربات در چت خودش نوشته می‌شود.
+   این روش به sendData وابسته نیست؛ sendData از صفحهٔ منتشرشده/داخل قاب همیشه به ربات نمی‌رسد. */
+var BOT_USERNAME = "HesarakiAlarm_bot";
+function botCommandUrl(command){
+  return "https://t.me/"+BOT_USERNAME+"?text="+encodeURIComponent(command);
+}
+function openTelegramLink(url){
+  if(tg && typeof tg.openTelegramLink === "function"){
+    try{ tg.openTelegramLink(url); return true; }catch(e){}
+  }
+  var path = String(url).replace(/^https:\/\/t\.me/, "");
+  return tgPostEventDirect("web_app_open_tg_link", {path_full:path});
+}
+function decimalString(n){
+  var s = String(n);
+  if(s.indexOf("e")===-1 && s.indexOf("E")===-1) return s;
+  if(Math.abs(n) < 1){
+    return n.toFixed(20).replace(/0+$/,"").replace(/\.$/,"");
+  }
+  return s;
+}
+function copyCommand(text, btn){
+  var original = btn.textContent;
+  function done(ok){
+    btn.textContent = ok ? "کپی شد ✓" : "کپی نشد";
+    setTimeout(function(){ btn.textContent = original; }, 1800);
+  }
+  function fallbackCopy(){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      done(!!ok);
+    }catch(e){ done(false); }
+  }
+  if(navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, fallbackCopy);
+  }else{
+    fallbackCopy();
+  }
+}
+
+var inTelegram = (function(){
+  if(tg) return true;
+  if(window.TelegramWebviewProxy && typeof window.TelegramWebviewProxy.postEvent === "function") return true;
+  if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.TelegramWebviewProxy) return true;
+  var loc = (window.location.hash || "") + "&" + (window.location.search || "");
+  return /(^|[#&?])tgWebApp(Data|Version)=/.test(loc);
+})();
+
+if(tg){
+  try{ tg.ready(); }catch(e){}
+  try{ tg.expand(); }catch(e){}
+  try{
+    var tp = tg.themeParams || {};
+    var root = document.documentElement.style;
+    if(tp.bg_color) root.setProperty("--bg", tp.bg_color);
+    if(tp.text_color) root.setProperty("--text", tp.text_color);
+    if(tp.hint_color) root.setProperty("--muted", tp.hint_color);
+    if(tp.button_color) root.setProperty("--accent", tp.button_color);
+    if(tp.button_text_color) root.setProperty("--accent-text", tp.button_text_color);
+    if(tp.secondary_bg_color) root.setProperty("--panel", tp.secondary_bg_color);
+  }catch(e){}
+} else if(inTelegram){
+  tgPostEvent("web_app_ready", {});
+  tgPostEvent("web_app_expand", {});
+}
+
+/* ---------- formatting ---------- */
+function fmtPrice(p){
+  if(p==null || !isFinite(p)) return "—";
+  var d = p>=1000?2 : p>=100?2 : p>=1?4 : p>=0.01?5 : p>=0.0001?7 : 9;
+  return "$"+p.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function fmtChange(c){
+  if(c==null || !isFinite(c)) return "";
+  return (c>0?"+":"")+c.toFixed(2)+"%";
+}
+function faNum(n){ return Number(n).toLocaleString("fa-IR"); }
+function avatarColor(sym){
+  var h=0; for(var i=0;i<sym.length;i++) h=(h*31+sym.charCodeAt(i))>>>0;
+  return PALETTE[h%PALETTE.length];
+}
+function avatarText(sym){
+  if(sym==="BTC") return "₿";
+  var letters = sym.replace(/^[0-9]+/,"");
+  return (letters || sym).slice(0,2);
+}
+function logoUrl(sym){
+  return "https://bin.bnbstatic.com/static/assets/logos/"+encodeURIComponent(sym)+".png";
+}
+function coincapLogoUrl(sym){
+  return "https://assets.coincap.io/assets/icons/"+encodeURIComponent(String(sym).toLowerCase())+"@2x.png";
+}
+function logoImg(sym, cls){
+  return '<img class="'+cls+'" data-logo-sym="'+sym+'" data-logo-step="0" src="'+logoUrl(sym)+
+    '" alt="" loading="lazy" decoding="async">';
+}
+/* زنجیرهٔ جایگزین لوگو: Binance ← CoinCap ← آواتار حرفی هم‌اندازه */
+document.addEventListener("error", function(e){
+  var img = e.target;
+  if(!img || img.tagName!=="IMG" || !img.getAttribute("data-logo-sym")) return;
+  var sym = img.getAttribute("data-logo-sym");
+  if(img.getAttribute("data-logo-step")==="0"){
+    img.setAttribute("data-logo-step","1");
+    img.src = coincapLogoUrl(sym);
+    return;
+  }
+  var span = document.createElement("span");
+  span.className = "avatar"+(img.className.indexOf("panel-logo")>-1 ? " panel-avatar"
+    : img.className.indexOf("chip-logo")>-1 ? " chip-avatar" : "");
+  if(img.id) span.id = img.id;
+  span.style.background = avatarColor(sym);
+  span.textContent = avatarText(sym);
+  span.setAttribute("aria-hidden","true");
+  img.replaceWith(span);
+}, true);
+var panelLogoSymbol = "BTC";
+function setPanelLogo(sym){
+  if(panelLogoSymbol===sym) return;
+  panelLogoSymbol = sym;
+  var cur = $("pLogo"); if(!cur) return;
+  var img = document.createElement("img");
+  img.className = "panel-logo"; img.id = "pLogo";
+  img.setAttribute("data-logo-sym", sym);
+  img.setAttribute("data-logo-step", "0");
+  img.alt = ""; img.src = logoUrl(sym);
+  cur.replaceWith(img);
+}
+
+/* ---------- coin list ---------- */
+function visibleCoins(){
+  var q = searchEl.value.trim().toUpperCase();
+  var rows = coins.filter(function(c){
+    if(q && c.symbol.indexOf(q)===-1) return false;
+    if(filterMode==="fav" && !favorites[c.symbol]) return false;
+    if(filterMode==="gainers" && !(c.change>0)) return false;
+    if(filterMode==="losers" && !(c.change<0)) return false;
+    return true;
+  });
+  if(sortEl.value==="gainers") rows.sort(function(a,b){ return (b.change==null?-1e18:b.change)-(a.change==null?-1e18:a.change); });
+  else if(sortEl.value==="losers") rows.sort(function(a,b){ return (a.change==null?1e18:a.change)-(b.change==null?1e18:b.change); });
+  else rows.sort(function(a,b){ return a.rank-b.rank; });
+  return rows;
+}
+function renderList(){
+  var rows = visibleCoins();
+  var shown = rows.slice(0, renderLimit);
+  var countText = rows.length===coins.length
+    ? "همهٔ کوین‌های Binance — "+faNum(coins.length)+" کوین با جفت USDT"
+    : faNum(rows.length)+" کوین از "+faNum(coins.length)+" کوین";
+  if(shown.length<rows.length) countText += " · نمایش "+faNum(shown.length)+" تای اول";
+  countEl.textContent = countText;
+  if(!rows.length){
+    listEl.innerHTML = '<div class="empty"><b>کوینی پیدا نشد</b>'+
+      (filterMode==="fav" ? "هنوز کوینی را با ★ به علاقه‌مندی‌ها اضافه نکرده‌ای." : "اسم یا نماد کوین را دوباره بررسی کن.")+"</div>";
+    return;
+  }
+  var html = "";
+  shown.forEach(function(c){
+    var cls = c.change>0?"up":c.change<0?"down":"flat";
+    html += '<div class="row'+(selected&&c.symbol===selected.symbol?" sel":"")+'" role="option" aria-selected="'+
+      (selected&&c.symbol===selected.symbol)+'" data-sym="'+c.symbol+'" tabindex="0">'+
+      '<span class="rank ltr">'+c.rank+'</span>'+
+      logoImg(c.symbol,"coin-logo")+
+      '<span><span class="sym ltr">'+c.symbol+'</span><br><span class="pair ltr">'+c.symbol+'/USDT</span></span>'+
+      '<span class="pricebox"><span class="price ltr">'+fmtPrice(c.price)+'</span><br>'+
+      '<span class="chg ltr '+cls+'">'+(fmtChange(c.change)||"—")+'</span></span>'+
+      '<button type="button" class="star'+(favorites[c.symbol]?" on":"")+'" data-star="'+c.symbol+'" '+
+      'aria-label="علاقه‌مندی '+c.symbol+'" aria-pressed="'+!!favorites[c.symbol]+'">★</button></div>';
+  });
+  if(shown.length<rows.length){
+    html += '<button type="button" class="more-btn" data-more="1">نمایش بیشتر ('+
+      faNum(rows.length-shown.length)+' کوین دیگر)</button>';
+  }
+  listEl.innerHTML = html;
+}
+listEl.addEventListener("click",function(e){
+  if(e.target.closest("[data-more]")){ renderLimit += PAGE_SIZE; renderList(); return; }
+  var star = e.target.closest("[data-star]");
+  if(star){
+    e.stopPropagation();
+    var s = star.getAttribute("data-star");
+    if(favorites[s]) delete favorites[s]; else favorites[s]=true;
+    renderList(); return;
+  }
+  var row = e.target.closest("[data-sym]");
+  if(row) selectCoin(row.getAttribute("data-sym"), true);
+});
+listEl.addEventListener("keydown",function(e){
+  if(e.key!=="Enter" && e.key!==" ") return;
+  var row = e.target.closest("[data-sym]");
+  if(row){ e.preventDefault(); selectCoin(row.getAttribute("data-sym"), true); }
+});
+
+/* ---------- search & filters ---------- */
+searchEl.addEventListener("input",function(){
+  $("clearBtn").classList.toggle("show", !!searchEl.value);
+  renderLimit = PAGE_SIZE;
+  renderList();
+});
+$("clearBtn").addEventListener("click",function(){
+  searchEl.value=""; $("clearBtn").classList.remove("show"); renderLimit=PAGE_SIZE; renderList(); searchEl.focus();
+});
+sortEl.addEventListener("change",function(){ renderLimit=PAGE_SIZE; renderList(); });
+
+var quickEl = $("quickChips");
+QUICK.forEach(function(s){
+  var b=document.createElement("button");
+  b.type="button"; b.className="chip ltr";
+  b.innerHTML = logoImg(s,"chip-logo")+"<span>"+s+"</span>";
+  b.setAttribute("aria-label","انتخاب "+s);
+  b.addEventListener("click",function(){ selectCoin(s,true); });
+  quickEl.appendChild(b);
+});
+function bindFilter(id,mode){
+  $(id).addEventListener("click",function(){
+    filterMode = (filterMode===mode) ? "all" : mode;
+    renderLimit = PAGE_SIZE;
+    [["favChip","fav"],["gainersChip","gainers"],["losersChip","losers"]].forEach(function(p){
+      var on = filterMode===p[1];
+      $(p[0]).classList.toggle("on",on);
+      $(p[0]).setAttribute("aria-pressed",on);
+    });
+    renderList();
+  });
+}
+bindFilter("favChip","fav"); bindFilter("gainersChip","gainers"); bindFilter("losersChip","losers");
+
+/* ---------- alert panel ---------- */
+var panel=$("panel"), scrim=$("scrim"), targetEl=$("target");
+function selectCoin(sym, openPanel){
+  selected = bySymbol[sym]; if(!selected) return;
+  hideError();
+  updatePanel();
+  renderList();
+  if(openPanel && window.innerWidth<900){
+    panel.classList.add("open"); scrim.classList.add("show");
+  }
+}
+function closePanel(){ panel.classList.remove("open"); scrim.classList.remove("show"); }
+$("closePanel").addEventListener("click",closePanel);
+scrim.addEventListener("click",closePanel);
+
+function updatePanel(){
+  if(!selected) return;
+  setPanelLogo(selected.symbol);
+  $("pSymbol").textContent = selected.symbol;
+  $("pPair").textContent = selected.symbol+" / USDT";
+  $("pPrice").textContent = fmtPrice(selected.price);
+  var chg=$("pChg");
+  chg.textContent = fmtChange(selected.change);
+  chg.className = "chg ltr "+(selected.change>0?"up":selected.change<0?"down":"flat");
+  updateSummary();
+}
+
+var pctEl=$("pctChips");
+[1,5,10,-1,-5,-10].forEach(function(p){
+  var b=document.createElement("button");
+  b.type="button"; b.className="pct "+(p>0?"pos":"neg");
+  b.innerHTML='<span class="ltr">'+(p>0?"+":"")+p+'%</span>';
+  b.setAttribute("aria-label","قیمت هدف "+p+" درصد نسبت به قیمت فعلی");
+  b.addEventListener("click",function(){
+    if(!selected || selected.price==null){ showError("قیمت فعلی این کوین هنوز دریافت نشده است؛ کمی صبر کن یا قیمت هدف را دستی وارد کن."); return; }
+    var t = selected.price*(1+p/100);
+    targetEl.value = trimNum(t);
+    hideError(); updateSummary();
+  });
+  pctEl.appendChild(b);
+});
+function trimNum(n){
+  var d = n>=1000?2 : n>=1?4 : n>=0.01?6 : 9;
+  return String(Number(n.toFixed(d)));
+}
+
+$("dirSeg").addEventListener("click",function(e){
+  var b=e.target.closest("[data-dir]"); if(!b) return;
+  direction=b.getAttribute("data-dir");
+  Array.prototype.forEach.call(this.children,function(x){ x.classList.toggle("on",x===b); });
+  updateSummary();
+});
+
+function parseTarget(raw){
+  if(raw==null) return NaN;
+  var s=String(raw).trim()
+    .replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);})
+    .replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);})
+    .replace(/[,٬\s$]/g,"").replace(/٫/g,".").toLowerCase();
+  var mult=1;
+  if(s.slice(-1)==="k"){mult=1e3;s=s.slice(0,-1);}
+  else if(s.slice(-1)==="m"){mult=1e6;s=s.slice(0,-1);}
+  else if(s.slice(-1)==="b"){mult=1e9;s=s.slice(0,-1);}
+  if(!/^\d*\.?\d+$/.test(s)) return NaN;
+  return parseFloat(s)*mult;
+}
+function effectiveDir(target){
+  if(direction!=="auto") return direction;
+  if(selected && selected.price!=null) return target>=selected.price ? "above" : "below";
+  return "auto";
+}
+function alertCommand(target){
+  var dir=effectiveDir(target);
+  var sign = dir==="above" ? "> " : dir==="below" ? "< " : "";
+  return "/alert "+selected.symbol+" "+sign+decimalString(target);
+}
+function updateSummary(){
+  var box=$("summary");
+  var confirmBtn=$("confirmBtn");
+  if(!selected){
+    box.textContent="اول یک کوین انتخاب کن.";
+    $("fallback").classList.remove("show");
+    confirmBtn.href="https://t.me/"+BOT_USERNAME;
+    confirmBtn.setAttribute("aria-disabled","true");
+    return;
+  }
+  var t=parseTarget(targetEl.value);
+  if(!isFinite(t) || t<=0){
+    box.innerHTML="کوین <b class='ltr'>"+selected.symbol+"</b> انتخاب شده است. قیمت هدف را وارد کن تا خلاصهٔ هشدار اینجا دیده شود.";
+    $("fallback").classList.remove("show");
+    confirmBtn.href="https://t.me/"+BOT_USERNAME;
+    confirmBtn.setAttribute("aria-disabled","true");
+    return;
+  }
+  var dir=effectiveDir(t);
+  var dirText = dir==="above" ? "به <b class='ltr'>"+fmtPrice(t)+"</b> برسد یا از آن بالاتر برود"
+              : dir==="below" ? "به <b class='ltr'>"+fmtPrice(t)+"</b> برسد یا از آن پایین‌تر بیاید"
+              : "به <b class='ltr'>"+fmtPrice(t)+"</b> برسد";
+  var dist="";
+  if(selected.price!=null && selected.price>0){
+    var pct=(t-selected.price)/selected.price*100;
+    dist=" این قیمت <b class='ltr'>"+(pct>0?"+":"")+pct.toFixed(2)+"%</b> با قیمت فعلی (<span class='ltr'>"+fmtPrice(selected.price)+"</span>) فاصله دارد.";
+  }
+  box.innerHTML="وقتی قیمت <b class='ltr'>"+selected.symbol+"</b> "+dirText+"، در تلگرام به تو خبر می‌دهیم."+dist;
+  var command=alertCommand(t);
+  $("alertCommand").textContent=command;
+  $("fallback").classList.add("show");
+  confirmBtn.href=botCommandUrl(command);
+  confirmBtn.setAttribute("aria-disabled","false");
+}
+targetEl.addEventListener("input",function(){ hideError(); updateSummary(); });
+targetEl.addEventListener("keydown",function(e){ if(e.key==="Enter") $("confirmBtn").click(); });
+
+function showError(msg){ var e=$("error"); e.textContent=msg; e.classList.add("show"); targetEl.classList.add("err"); }
+function hideError(){ $("error").classList.remove("show"); targetEl.classList.remove("err"); }
+
+$("copyAlertCommand").addEventListener("click",function(){
+  copyCommand($("alertCommand").textContent, this);
+});
+$("confirmBtn").addEventListener("click",function(e){
+  if(!selected){ e.preventDefault(); showError("اول یک کوین انتخاب کن."); return; }
+  var t=parseTarget(targetEl.value);
+  if(!isFinite(t) || t<=0){
+    e.preventDefault();
+    showError("قیمت هدف معتبر نیست. یک عدد بزرگ‌تر از صفر وارد کن؛ مثلاً 100000 یا 100k.");
+    targetEl.focus(); return;
+  }
+  hideError();
+  this.href=botCommandUrl(alertCommand(t));
+  if(openTelegramLink(this.href)) e.preventDefault();
+});
+
+/* ---------- collective alert ---------- */
+var cWindow = 60, cPct = 5, cDir = "both";
+var WINDOW_LABELS = {15:"۱۵ دقیقه", 60:"۱ ساعت", 240:"۴ ساعت", 1440:"۲۴ ساعت"};
+var customPctEl = $("customPct");
+
+function setView(collective){
+  $("priceView").hidden = collective;
+  $("collectiveView").hidden = !collective;
+  $("tabPrice").classList.toggle("on", !collective);
+  $("tabCollective").classList.toggle("on", collective);
+  $("tabPrice").setAttribute("aria-pressed", !collective);
+  $("tabCollective").setAttribute("aria-pressed", collective);
+  if(collective) closePanel();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+$("tabPrice").addEventListener("click", function(){ setView(false); });
+$("tabCollective").addEventListener("click", function(){ setView(true); });
+
+function parsePercent(raw){
+  var s = String(raw).trim()
+    .replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);})
+    .replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);})
+    .replace(/[,٬\s٪%]/g,"").replace(/٫/g,".");
+  if(!/^\d*\.?\d+$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+function currentPct(){
+  if(customPctEl.value.trim() === "") return cPct;
+  return parsePercent(customPctEl.value);
+}
+function faPct(p){
+  return Number(p).toLocaleString("fa-IR",{maximumFractionDigits:2})+"٪";
+}
+function collectiveSummaryText(){
+  var p = currentPct();
+  var move = cDir==="up" ? "افزایش" : cDir==="down" ? "کاهش" : "افزایش یا کاهش";
+  return "اگر هر کوینی از همهٔ کوین‌های Binance (۵۴۱ کوین) در <b>"+WINDOW_LABELS[cWindow]+"</b> حداقل <b>"+faPct(p)+"</b> "+move+" داشته باشد، در تلگرام به تو خبر می‌دهیم.";
+}
+function collectiveCommand(p){
+  var dirWord = cDir==="up" ? " up" : cDir==="down" ? " down" : "";
+  return "/collective "+decimalString(p)+" "+cWindow+"m"+dirWord;
+}
+function updateCollectiveSummary(){
+  var p = currentPct();
+  var box = $("collectiveSummary");
+  var confirmBtn = $("collectiveConfirm");
+  if(!isFinite(p) || p<0.1 || p>100){
+    box.innerHTML = "یک درصد معتبر وارد کن تا خلاصهٔ هشدار جمعی اینجا دیده شود.";
+    $("collectiveFallback").classList.remove("show");
+    confirmBtn.href = "https://t.me/"+BOT_USERNAME;
+    confirmBtn.setAttribute("aria-disabled","true");
+    return;
+  }
+  box.innerHTML = collectiveSummaryText();
+  var command = collectiveCommand(p);
+  $("collectiveCommand").textContent = command;
+  $("collectiveFallback").classList.add("show");
+  confirmBtn.href = botCommandUrl(command);
+  confirmBtn.setAttribute("aria-disabled","false");
+}
+function showCollectiveError(msg){
+  var e=$("collectiveError"); e.textContent=msg; e.classList.add("show");
+  customPctEl.classList.add("err");
+}
+function hideCollectiveError(){
+  $("collectiveError").classList.remove("show");
+  customPctEl.classList.remove("err");
+}
+
+$("windowChoices").addEventListener("click",function(e){
+  var b=e.target.closest("[data-window]"); if(!b) return;
+  cWindow = Number(b.getAttribute("data-window"));
+  Array.prototype.forEach.call(this.children,function(x){ x.classList.toggle("on",x===b); });
+  $("collectiveFallback").classList.remove("show");
+  updateCollectiveSummary();
+});
+$("pctChoices").addEventListener("click",function(e){
+  var b=e.target.closest("[data-pct]"); if(!b) return;
+  cPct = Number(b.getAttribute("data-pct"));
+  customPctEl.value = "";
+  Array.prototype.forEach.call(this.children,function(x){ x.classList.toggle("on",x===b); });
+  hideCollectiveError();
+  $("collectiveFallback").classList.remove("show");
+  updateCollectiveSummary();
+});
+customPctEl.addEventListener("input",function(){
+  var hasCustom = customPctEl.value.trim() !== "";
+  Array.prototype.forEach.call($("pctChoices").children,function(x){
+    x.classList.toggle("on", !hasCustom && Number(x.getAttribute("data-pct"))===cPct);
+  });
+  hideCollectiveError();
+  $("collectiveFallback").classList.remove("show");
+  updateCollectiveSummary();
+});
+customPctEl.addEventListener("keydown",function(e){ if(e.key==="Enter") $("collectiveConfirm").click(); });
+$("collectiveDir").addEventListener("click",function(e){
+  var b=e.target.closest("[data-cdir]"); if(!b) return;
+  cDir = b.getAttribute("data-cdir");
+  Array.prototype.forEach.call(this.children,function(x){ x.classList.toggle("on",x===b); });
+  $("collectiveFallback").classList.remove("show");
+  updateCollectiveSummary();
+});
+
+$("copyCollectiveCommand").addEventListener("click",function(){
+  copyCommand($("collectiveCommand").textContent, this);
+});
+$("collectiveConfirm").addEventListener("click",function(e){
+  var p = currentPct();
+  if(!isFinite(p) || p<0.1 || p>100){
+    e.preventDefault();
+    showCollectiveError("درصد معتبر نیست. عددی بین ۰٫۱ تا ۱۰۰ وارد کن؛ مثلاً ۵ یا ۷٫۵.");
+    customPctEl.focus(); return;
+  }
+  hideCollectiveError();
+  this.href = botCommandUrl(collectiveCommand(p));
+  if(openTelegramLink(this.href)) e.preventDefault();
+});
+updateCollectiveSummary();
+
+/* ---------- live prices ---------- */
+var lastSourceName = "";
+function setLive(ok, sourceName){
+  if(ok && sourceName) lastSourceName = sourceName;
+  $("liveBadge").classList.toggle("off",!ok);
+  $("liveText").textContent = ok
+    ? ("قیمت زنده"+(lastSourceName ? " · "+lastSourceName : ""))
+    : "قطع اتصال قیمت";
+  $("notice").classList.toggle("show",!ok);
+  if(ok && lastUpdate){
+    $("updated").textContent="آخرین به‌روزرسانی: "+lastUpdate.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }
+}
+function fetchJsonWithTimeout(url, timeoutMs){
+  var controller = (typeof AbortController!=="undefined") ? new AbortController() : null;
+  var timer = null;
+  if(controller){
+    timer = setTimeout(function(){ try{ controller.abort(); }catch(e){} }, timeoutMs);
+  }
+  var opts = controller ? {signal:controller.signal} : {};
+  return fetch(url, opts).then(function(r){
+    if(timer) clearTimeout(timer);
+    if(!r.ok) throw new Error(r.status);
+    return r.json();
+  }).catch(function(err){
+    if(timer) clearTimeout(timer);
+    throw err;
+  });
+}
+function parseBinance(rows){
+  if(!Array.isArray(rows)) throw new Error("bad");
+  var map={};
+  rows.forEach(function(r){
+    if(r && r.symbol) map[r.symbol]={price:parseFloat(r.lastPrice), change:parseFloat(r.priceChangePercent)};
+  });
+  return map;
+}
+function parseBitget(json){
+  var rows = json && json.data;
+  if(!Array.isArray(rows)) throw new Error("bad");
+  var map={};
+  rows.forEach(function(r){
+    if(r && r.symbol) map[r.symbol]={price:parseFloat(r.lastPr), change:parseFloat(r.change24h)*100};
+  });
+  return map;
+}
+function parseOkx(json){
+  var rows = json && json.data;
+  if(!Array.isArray(rows)) throw new Error("bad");
+  var map={};
+  rows.forEach(function(r){
+    if(!r || !r.instId) return;
+    var pair = String(r.instId).replace(/-/g,"");
+    var last = parseFloat(r.last);
+    var open = parseFloat(r.open24h);
+    var change = (isFinite(last) && isFinite(open) && open>0) ? (last/open-1)*100 : NaN;
+    map[pair]={price:last, change:change};
+  });
+  return map;
+}
+function parseGate(rows){
+  if(!Array.isArray(rows)) throw new Error("bad");
+  var map={};
+  rows.forEach(function(r){
+    if(!r || !r.currency_pair) return;
+    var pair = String(r.currency_pair).replace(/_/g,"");
+    map[pair]={price:parseFloat(r.last), change:parseFloat(r.change_percentage)};
+  });
+  return map;
+}
+function parseCoinGeckoPages(pages){
+  var map={};
+  var any=false;
+  pages.forEach(function(rows){
+    if(!Array.isArray(rows)) return;
+    any=true;
+    rows.forEach(function(r){
+      if(!r || !r.symbol) return;
+      var key = String(r.symbol).toUpperCase()+"USDT";
+      if(map[key]) return; /* اولین مورد برنده است */
+      map[key]={price:parseFloat(r.current_price), change:parseFloat(r.price_change_percentage_24h)};
+    });
+  });
+  if(!any) throw new Error("bad");
+  return map;
+}
+var PRICE_SOURCES = [
+  {name:"Binance", load:function(){
+    return fetchJsonWithTimeout("https://data-api.binance.vision/api/v3/ticker/24hr", 8000).then(parseBinance);
+  }},
+  {name:"Bitget", load:function(){
+    return fetchJsonWithTimeout("https://api.bitget.com/api/v2/spot/market/tickers", 8000).then(parseBitget);
+  }},
+  {name:"OKX", load:function(){
+    return fetchJsonWithTimeout("https://www.okx.com/api/v5/market/tickers?instType=SPOT", 8000).then(parseOkx);
+  }},
+  {name:"Gate.io", load:function(){
+    return fetchJsonWithTimeout("https://api.gateio.ws/api/v4/spot/tickers", 8000).then(parseGate);
+  }},
+  {name:"CoinGecko", load:function(){
+    var base="https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&sparkline=false&page=";
+    return Promise.all([1,2,3].map(function(p){
+      return fetchJsonWithTimeout(base+p, 8000).catch(function(){ return null; });
+    })).then(parseCoinGeckoPages);
+  }}
+];
+var fetchingPrices = false;
+function fetchPrices(){
+  if(fetchingPrices) return;
+  fetchingPrices = true;
+  function trySource(index){
+    if(index>=PRICE_SOURCES.length){
+      fetchingPrices = false;
+      setLive(false);
+      return;
+    }
+    var src = PRICE_SOURCES[index];
+    src.load()
+      .then(function(map){
+        var found=0;
+        var pending=[];
+        coins.forEach(function(c){
+          var r=map[c.symbol+"USDT"];
+          if(r && isFinite(r.price)){
+            pending.push({coin:c, price:r.price, change:r.change});
+            found++;
+          }
+        });
+        if(!found) throw new Error("empty");
+        pending.forEach(function(p){ p.coin.price=p.price; p.coin.change=p.change; });
+        fetchingPrices = false;
+        lastUpdate=new Date();
+        setLive(true, src.name);
+        renderList(); updatePanel();
+      })
+      .catch(function(){ trySource(index+1); });
+  }
+  trySource(0);
+}
+$("retryBtn").addEventListener("click",fetchPrices);
+
+renderList();
+updatePanel();
+fetchPrices();
+setInterval(fetchPrices,15000);
+})();
+</script>
+</body>
+</html>
